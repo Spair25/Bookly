@@ -1,0 +1,342 @@
+
+{% extends 'base.html' %}
+
+{% block title %}New Thread — Bookly{% endblock %}
+
+{% block content %}
+
+<section class="community-section">
+    <div class="community-container">
+
+        <div class="community-form-card">
+
+            <a href="{% url 'thread_list' %}"
+               class="community-back-link">
+                ← Back to Community
+            </a>
+
+            <h1>Create a New Thread</h1>
+
+            <p class="community-form-subtitle">
+                Start a conversation with other readers.
+            </p>
+
+            <form method="post" class="community-create-form">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="auth-error">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                {% for field in form %}
+
+                    {% if field.name == 'book' %}
+
+                        <div class="community-form-field">
+
+                            <label for="community-book-search">
+                                Related Book (optional)
+                            </label>
+
+                            {{ field }}
+
+                            <div class="community-book-search-wrapper">
+
+                                <div class="community-book-search-input">
+                                    <span aria-hidden="true">⌕</span>
+
+                                    <input
+                                        type="text"
+                                        id="community-book-search"
+                                        placeholder="Search for a book..."
+                                        autocomplete="off"
+                                        value="{% if form.instance.book %}{{ form.instance.book.title }}{% endif %}"
+                                    >
+                                </div>
+
+                                <div
+                                    id="community-book-results"
+                                    class="community-book-results"
+                                    hidden
+                                ></div>
+
+                            </div>
+
+                            <div
+                                id="community-selected-book"
+                                class="community-selected-book"
+                                hidden
+                            >
+                                <img
+                                    id="community-selected-cover"
+                                    alt="Selected book cover"
+                                    hidden
+                                >
+
+                                <div class="community-selected-info">
+                                    <strong id="community-selected-title"></strong>
+                                    <span id="community-selected-author"></span>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    id="community-remove-book"
+                                    aria-label="Remove selected book"
+                                >
+                                    ×
+                                </button>
+                            </div>
+
+                            <input
+                                type="hidden"
+                                name="open_library_id"
+                                id="community-open-library-id"
+                            >
+
+                            {% for error in field.errors %}
+                                <div class="auth-error">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="community-form-field">
+
+                            {% if field.name == 'contains_spoilers' %}
+
+                                <label class="community-checkbox">
+                                    {{ field }}
+                                    <span>{{ field.label }}</span>
+                                </label>
+
+                            {% else %}
+
+                                <label for="{{ field.id_for_label }}">
+                                    {{ field.label }}
+                                </label>
+
+                                {{ field }}
+
+                            {% endif %}
+
+                            {% for error in field.errors %}
+                                <div class="auth-error">
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+                {% endfor %}
+
+                <div class="community-form-actions">
+
+                    <a href="{% url 'thread_list' %}"
+                       class="community-cancel-btn">
+                        Cancel
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="community-create-btn"
+                    >
+                        Publish Thread
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const searchInput = document.getElementById('community-book-search');
+    const resultsBox = document.getElementById('community-book-results');
+    const selectedBox = document.getElementById('community-selected-book');
+    const selectedCover = document.getElementById('community-selected-cover');
+    const selectedTitle = document.getElementById('community-selected-title');
+    const selectedAuthor = document.getElementById('community-selected-author');
+    const removeButton = document.getElementById('community-remove-book');
+    const openLibraryInput = document.getElementById('community-open-library-id');
+    const localBookInput = document.getElementById('id_book');
+
+    let searchTimer = null;
+    let activeController = null;
+
+    function clearResults() {
+        resultsBox.replaceChildren();
+        resultsBox.hidden = true;
+    }
+
+    function clearSelection() {
+        openLibraryInput.value = '';
+        if (localBookInput) {
+            localBookInput.value = '';
+        }
+
+        selectedBox.hidden = true;
+        selectedTitle.textContent = '';
+        selectedAuthor.textContent = '';
+        selectedCover.hidden = true;
+        selectedCover.removeAttribute('src');
+    }
+
+    function selectBook(book) {
+        clearResults();
+
+        searchInput.value = book.title;
+        openLibraryInput.value = book.open_library_id;
+
+        if (localBookInput) {
+            localBookInput.value = '';
+        }
+
+        selectedTitle.textContent = book.title;
+        selectedAuthor.textContent =
+            book.author + (book.year ? ' · ' + book.year : '');
+
+        if (book.cover_url) {
+            selectedCover.src = book.cover_url;
+            selectedCover.hidden = false;
+        } else {
+            selectedCover.hidden = true;
+            selectedCover.removeAttribute('src');
+        }
+
+        selectedBox.hidden = false;
+    }
+
+    function renderResults(books) {
+        clearResults();
+
+        if (!books.length) {
+            const empty = document.createElement('p');
+            empty.className = 'community-book-search-message';
+            empty.textContent = 'No books found.';
+            resultsBox.appendChild(empty);
+            resultsBox.hidden = false;
+            return;
+        }
+
+        books.forEach(function (book) {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'community-book-result';
+
+            if (book.cover_url) {
+                const cover = document.createElement('img');
+                cover.src = book.cover_url;
+                cover.alt = '';
+                cover.loading = 'lazy';
+                item.appendChild(cover);
+            }
+
+            const info = document.createElement('div');
+            info.className = 'community-book-result-info';
+
+            const title = document.createElement('strong');
+            title.textContent = book.title;
+
+            const author = document.createElement('span');
+            author.textContent =
+                book.author + (book.year ? ' · ' + book.year : '');
+
+            info.appendChild(title);
+            info.appendChild(author);
+            item.appendChild(info);
+
+            item.addEventListener('click', function () {
+                selectBook(book);
+            });
+
+            resultsBox.appendChild(item);
+        });
+
+        resultsBox.hidden = false;
+    }
+
+    searchInput.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+
+        if (activeController) {
+            activeController.abort();
+        }
+
+        clearSelection();
+
+        const query = searchInput.value.trim();
+
+        if (query.length < 2) {
+            clearResults();
+            return;
+        }
+
+        searchTimer = setTimeout(async function () {
+            const controller = new AbortController();
+            activeController = controller;
+
+            try {
+                const url =
+                    "{% url 'community_book_search' %}?q=" +
+                    encodeURIComponent(query);
+
+                const response = await fetch(url, {
+                    signal: controller.signal
+                });
+
+                if (!response.ok) {
+                    throw new Error('Search failed');
+                }
+
+                const data = await response.json();
+
+                if (controller.signal.aborted) {
+                    return;
+                }
+
+                renderResults(data.books || []);
+
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    return;
+                }
+
+                clearResults();
+
+                const message = document.createElement('p');
+                message.className = 'community-book-search-message';
+                message.textContent = 'Could not search books. Try again.';
+
+                resultsBox.appendChild(message);
+                resultsBox.hidden = false;
+            }
+        }, 350);
+    });
+
+    removeButton.addEventListener('click', function () {
+        clearSelection();
+        searchInput.value = '';
+        clearResults();
+        searchInput.focus();
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!event.target.closest('.community-book-search-wrapper')) {
+            clearResults();
+        }
+    });
+});
+</script>
+
+{% endblock %}

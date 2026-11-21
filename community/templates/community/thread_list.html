@@ -1,0 +1,119 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Community — Bookly{% endblock %}
+
+{% block content %}
+
+<section class="community-section">
+    <div class="community-container">
+
+        <div class="community-header">
+            <div>
+                <h1>Community</h1>
+                <p>Discover conversations about your favorite books.</p>
+            </div>
+
+            <a href="{% url 'thread_create' %}" class="community-create-btn">
+                + New Thread
+            </a>
+        </div>
+
+        <form method="get" class="community-search">
+            <input
+                type="search"
+                name="q"
+                value="{{ query }}"
+                placeholder="Search threads, books, topics..."
+                aria-label="Search threads"
+            >
+
+            <button type="submit">Search</button>
+        </form>
+
+        <div class="community-thread-list">
+
+            {% for thread in threads %}
+
+                <article class="community-thread">
+
+                    {% if user == thread.author or user.is_staff %}
+                        <div class="community-actions">
+                            <details class="community-actions-menu">
+                                <summary aria-label="Thread actions">⋯</summary>
+
+                                <div class="community-actions-dropdown">
+                                    <a href="{% url 'thread_edit' thread.pk %}">
+                                        Edit
+                                    </a>
+
+                                    <a href="{% url 'thread_delete' thread.pk %}"
+                                       class="community-action-danger">
+                                        Delete
+                                    </a>
+                                </div>
+                            </details>
+                        </div>
+                    {% endif %}
+
+                    <div class="community-thread-icon">
+                        📖
+                    </div>
+
+                    <div class="community-thread-content">
+
+                        <h2>
+                            <a href="{% url 'thread_detail' thread.pk %}"
+                               class="community-thread-link">
+                                {{ thread.title }}
+                            </a>
+                        </h2>
+
+                        <div class="community-thread-meta">
+                            <span>by {{ thread.author.username }}</span>
+                            <span>·</span>
+                            <span>{{ thread.created_at|timesince }} ago</span>
+                        </div>
+
+                        <p>{{ thread.content|truncatechars:180 }}</p>
+
+                        {% if thread.book %}
+                            <span class="community-book-tag">
+                                {{ thread.book.title }}
+                            </span>
+                        {% endif %}
+
+                        {% if thread.contains_spoilers %}
+                            <span class="community-spoiler-tag">
+                                Spoilers
+                            </span>
+                        {% endif %}
+
+                        <div class="community-thread-stats">
+                            💬 {{ thread.reply_count }} replies
+                        </div>
+
+                    </div>
+
+                </article>
+
+            {% empty %}
+
+                <div class="community-empty">
+                    {% if query %}
+                        <h2>No threads found</h2>
+                        <p>Try searching for something else.</p>
+                    {% else %}
+                        <h2>No discussions yet</h2>
+                        <p>Be the first to start a conversation!</p>
+                    {% endif %}
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

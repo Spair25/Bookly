@@ -1,0 +1,45 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Edit Reply — Bookly{% endblock %}
+
+{% block content %}
+<section class="community-section">
+    <div class="community-container">
+        <div class="community-form-card">
+
+            <a href="{% url 'thread_detail' reply.thread.pk %}"
+               class="community-back-link">
+                ← Back to Discussion
+            </a>
+
+            <h1>Edit Reply</h1>
+
+            <form method="post" class="community-create-form">
+                {% csrf_token %}
+
+                <div class="community-form-field">
+                    <label for="{{ form.content.id_for_label }}">
+                        Your Reply
+                    </label>
+
+                    {{ form.content }}
+                    {{ form.content.errors }}
+                </div>
+
+                <div class="community-form-actions">
+                    <a href="{% url 'thread_detail' reply.thread.pk %}"
+                       class="community-cancel-btn">
+                        Cancel
+                    </a>
+
+                    <button type="submit" class="community-create-btn">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</section>
+{% endblock %}

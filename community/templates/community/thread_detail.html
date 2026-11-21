@@ -1,0 +1,294 @@
+
+{% extends 'base.html' %}
+
+{% block title %}{{ thread.title }} — Bookly{% endblock %}
+
+{% block content %}
+
+<section class="community-section">
+    <div class="community-container">
+
+        <a href="{% url 'thread_list' %}"
+           class="community-back-link">
+            ← Back to Community
+        </a>
+
+        <!-- Thread -->
+        <article class="community-detail-card">
+
+            {% if user == thread.author or user.is_staff %}
+                <div class="community-actions">
+                    <details class="community-actions-menu">
+                        <summary aria-label="Thread actions">⋯</summary>
+
+                        <div class="community-actions-dropdown">
+                            <a href="{% url 'thread_edit' thread.pk %}">
+                                Edit
+                            </a>
+
+                            <a href="{% url 'thread_delete' thread.pk %}"
+                               class="community-action-danger">
+                                Delete
+                            </a>
+                        </div>
+                    </details>
+                </div>
+            {% endif %}
+
+            <div class="community-author">
+
+                {% include 'community/includes/avatar.html' with avatar_user=thread.author %}
+
+                <div class="community-author-info">
+                    <strong>{{ thread.author.username }}</strong>
+                    <span>{{ thread.created_at|timesince }} ago</span>
+                </div>
+
+            </div>
+
+            <h1>{{ thread.title }}</h1>
+
+            {% if thread.book %}
+                <div class="community-book-tag">
+                    📚 {{ thread.book.title }}
+                </div>
+            {% endif %}
+
+            {% if thread.contains_spoilers %}
+                <div class="community-spoiler-tag">
+                    ⚠ Contains Spoilers
+                </div>
+            {% endif %}
+
+            <div class="community-detail-text">
+                {{ thread.content|linebreaks }}
+            </div>
+
+        </article>
+
+        <!-- Replies header -->
+        <div class="community-replies-header">
+            <h2>Replies ({{ total_replies }})</h2>
+        </div>
+
+        <!-- Replies list -->
+        <div class="community-replies-list">
+
+            {% for reply in replies %}
+
+                {% include 'community/includes/reply_card.html' with reply=reply is_child=False %}
+
+                {% if reply.display_children %}
+                    <div class="community-nested-replies">
+
+                        {% for child in reply.display_children %}
+                            {% include 'community/includes/reply_card.html' with reply=child is_child=True %}
+                        {% endfor %}
+
+                    </div>
+                {% endif %}
+
+            {% empty %}
+
+                <div class="community-empty">
+                    No replies yet. Be the first to join!
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <!-- New reply -->
+        {% if user.is_authenticated %}
+
+            <div class="community-reply-form-card">
+
+                <h2>Write a Reply</h2>
+
+                <div class="community-reply-current-user">
+
+                    {% include 'community/includes/avatar.html' with avatar_user=user %}
+
+                    <div class="community-author-info">
+                        <strong>{{ user.username }}</strong>
+                        <span>Share your thoughts with the community</span>
+                    </div>
+
+                </div>
+
+                <form method="post" id="community-reply-form">
+                    {% csrf_token %}
+
+                    <input
+                        type="hidden"
+                        name="parent_id"
+                        id="reply-parent-id"
+                        value="{{ selected_parent_id|default:'' }}"
+                    >
+
+                    <div
+                        class="community-reply-target"
+                        id="reply-target"
+                        {% if not selected_parent_id %}hidden{% endif %}
+                    >
+                        <span id="reply-target-text">
+                            {% if selected_parent_username %}
+                                Replying to @{{ selected_parent_username }}
+                            {% endif %}
+                        </span>
+
+                        <button type="button" id="reply-cancel-btn">
+                            Cancel
+                        </button>
+                    </div>
+
+                    {{ form.content }}
+
+                    {% for error in form.content.errors %}
+                        <p class="community-form-error">
+                            {{ error }}
+                        </p>
+                    {% endfor %}
+
+                    <button type="submit"
+                            class="community-create-btn">
+                        Post Reply
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% else %}
+
+            <div class="community-reply-form-card">
+                <p>
+                    Please
+                    <a href="{% url 'login' %}">log in</a>
+                    to join the discussion.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </div>
+</section>
+
+<!-- Likes -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const likeButtons = document.querySelectorAll('.community-like-btn');
+
+    likeButtons.forEach(function (button) {
+
+        button.addEventListener('click', async function () {
+
+            if (button.disabled) return;
+
+            button.disabled = true;
+
+            try {
+                const response = await fetch(button.dataset.url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Could not update like');
+                }
+
+                const data = await response.json();
+
+                button.classList.toggle('liked', data.liked);
+                button.setAttribute('aria-pressed', String(data.liked));
+
+                button.querySelector('.community-heart').textContent =
+                    data.liked ? '♥' : '♡';
+
+                button.querySelector('.community-like-count').textContent =
+                    data.likes_count;
+
+            } catch (error) {
+                console.error(error);
+                alert('Could not update the like. Please try again.');
+            } finally {
+                button.disabled = false;
+            }
+
+        });
+
+    });
+
+    function getCookie(name) {
+        const cookies = document.cookie.split(';');
+
+        for (const cookie of cookies) {
+            const trimmed = cookie.trim();
+
+            if (trimmed.startsWith(name + '=')) {
+                return decodeURIComponent(
+                    trimmed.substring(name.length + 1)
+                );
+            }
+        }
+
+        return null;
+    }
+
+});
+</script>
+
+<!-- Reply to comment -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const replyButtons = document.querySelectorAll('.community-reply-action');
+    const replyForm = document.getElementById('community-reply-form');
+    const parentInput = document.getElementById('reply-parent-id');
+    const targetBox = document.getElementById('reply-target');
+    const targetText = document.getElementById('reply-target-text');
+    const cancelButton = document.getElementById('reply-cancel-btn');
+
+    if (!replyForm || !parentInput || !targetBox) {
+        return;
+    }
+
+    const textarea = replyForm.querySelector('textarea');
+
+    replyButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+
+            parentInput.value = button.dataset.replyId;
+
+            targetText.textContent =
+                'Replying to @' + button.dataset.username;
+
+            targetBox.hidden = false;
+
+            replyForm.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+
+            if (textarea) {
+                textarea.focus({ preventScroll: true });
+            }
+
+        });
+    });
+
+    cancelButton.addEventListener('click', function () {
+        parentInput.value = '';
+        targetBox.hidden = true;
+        targetText.textContent = '';
+    });
+
+});
+</script>
+
+{% endblock %}

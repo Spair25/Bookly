@@ -1,0 +1,70 @@
+
+<div class="community-reply {% if is_child %}community-reply-child{% endif %}"
+     id="reply-{{ reply.pk }}">
+
+    {% if user == reply.author or user.is_staff %}
+        <div class="community-actions">
+            <details class="community-actions-menu">
+                <summary aria-label="Reply actions">⋯</summary>
+
+                <div class="community-actions-dropdown">
+                    <a href="{% url 'reply_edit' reply.pk %}">Edit</a>
+                    <a href="{% url 'reply_delete' reply.pk %}"
+                       class="community-action-danger">Delete</a>
+                </div>
+            </details>
+        </div>
+    {% endif %}
+
+    <div class="community-author">
+        {% include 'community/includes/avatar.html' with avatar_user=reply.author %}
+
+        <div class="community-author-info">
+            <strong>{{ reply.author.username }}</strong>
+            <span>{{ reply.created_at|timesince }} ago</span>
+        </div>
+    </div>
+
+    {% if reply.parent and is_child %}
+        <div class="community-reply-to">
+            Replying to @{{ reply.parent.author.username }}
+        </div>
+    {% endif %}
+
+    <div class="community-reply-text">
+        {{ reply.content|linebreaks }}
+    </div>
+
+    <div class="community-reply-footer">
+
+        <button
+            type="button"
+            class="community-like-btn {% if reply.is_liked %}liked{% endif %}"
+            data-url="{% url 'reply_like' reply.pk %}"
+            aria-label="Like reply"
+            aria-pressed="{% if reply.is_liked %}true{% else %}false{% endif %}"
+            {% if not user.is_authenticated %}disabled title="Log in to like replies"{% endif %}
+        >
+            <span class="community-heart">
+                {% if reply.is_liked %}♥{% else %}♡{% endif %}
+            </span>
+
+            <span class="community-like-count">
+                {{ reply.likes_count }}
+            </span>
+        </button>
+
+        {% if user.is_authenticated %}
+            <button
+                type="button"
+                class="community-reply-action"
+                data-reply-id="{{ reply.pk }}"
+                data-username="{{ reply.author.username }}"
+            >
+                Reply
+            </button>
+        {% endif %}
+
+    </div>
+
+</div>

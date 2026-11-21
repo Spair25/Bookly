@@ -1,0 +1,13 @@
+<div class="community-avatar">
+    {% if avatar_user.profile.avatar %}
+        <img
+            src="{{ avatar_user.profile.avatar.url }}"
+            alt="{{ avatar_user.username }}"
+            class="community-avatar-image"
+        >
+    {% else %}
+        <span class="community-avatar-letter">
+            {{ avatar_user.username|first|upper }}
+        </span>
+    {% endif %}
+</div>

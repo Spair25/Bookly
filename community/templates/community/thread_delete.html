@@ -1,0 +1,39 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Delete Thread — Bookly{% endblock %}
+
+{% block content %}
+<section class="community-section">
+    <div class="community-container">
+        <div class="community-form-card community-delete-card">
+
+            <h1>Delete Thread?</h1>
+
+            <p>
+                Are you sure you want to delete
+                <strong>{{ thread.title }}</strong>?
+            </p>
+
+            <p class="community-delete-warning">
+                This will also delete all replies.
+                This action cannot be undone.
+            </p>
+
+            <form method="post" class="community-form-actions">
+                {% csrf_token %}
+
+                <a href="{% url 'thread_detail' thread.pk %}"
+                   class="community-cancel-btn">
+                    Cancel
+                </a>
+
+                <button type="submit" class="community-delete-btn">
+                    Delete Thread
+                </button>
+            </form>
+
+        </div>
+    </div>
+</section>
+{% endblock %}
