@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="library-delete-container">
+
+    <div class="library-delete-card">
+
+        <div class="library-delete-icon">!</div>
+
+        <h1>Delete Book</h1>
+
+        <p>
+            Are you sure you want to remove
+            <strong>{{ book.title }}</strong>
+            from your library?
+        </p>
+
+        <p class="library-delete-warning">
+            Your reading history and personal statistics
+            for this book will also be deleted.
+            This action cannot be undone.
+        </p>
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            <div class="library-edit-actions">
+
+                <a href="{% url 'my_library' %}"
+                   class="library-cancel-button">
+                    Cancel
+                </a>
+
+                <button type="submit"
+                        class="library-delete-button">
+                    Delete Book
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

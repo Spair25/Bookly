@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="library-edit-container">
+
+    <div class="library-edit-card">
+
+        <h1>Edit Book</h1>
+
+        <p class="library-edit-subtitle">
+            Customize your personal library.
+        </p>
+
+        <form method="POST" class="library-form">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            {% for field in form %}
+
+                <div class="library-form-field">
+
+                    {{ field.label_tag }}
+
+                    {{ field }}
+
+                    {{ field.errors }}
+
+                </div>
+
+            {% endfor %}
+
+            <div class="library-customization">
+
+                <h3>Book Preview</h3>
+
+                <div class="library-book" id="bookPreview"
+                     style="background-color: {{ book.spine_color }};">
+
+                    <span class="spine-title" id="previewTitle">
+                        {{ book.title }}
+                    </span>
+
+                    <span class="spine-symbol" id="previewSymbol">
+                        {{ book.genre_symbol }}
+                    </span>
+
+                </div>
+
+            </div>
+
+            <div class="library-edit-actions">
+
+                <a href="{% url 'my_library' %}"
+                   class="library-cancel-button">
+                    Cancel
+                </a>
+
+                <button type="submit"
+                        class="library-save-button">
+                    Save Changes
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+
+    const titleInput = document.getElementById('id_title');
+    const colorInput = document.getElementById('id_spine_color');
+    const genreInput = document.getElementById('id_genre');
+
+    const bookPreview = document.getElementById('bookPreview');
+    const previewTitle = document.getElementById('previewTitle');
+    const previewSymbol = document.getElementById('previewSymbol');
+
+    const genreSymbols = {
+        fantasy: '✦',
+        science_fiction: '✧',
+        detective: '⌕',
+        romance: '♥',
+        horror: '☾',
+        historical: '♜',
+        adventure: '⚔',
+        thriller: '⚡',
+        drama: '♠',
+        psychology: 'Ψ',
+        non_fiction: '✎',
+        classic: '❦',
+        other: '◈'
+    };
+
+    function fitSpineTitle(element) {
+
+        let fontSize = 13;
+
+        element.style.fontSize = fontSize + 'px';
+
+        while (
+            (
+                element.scrollWidth > element.clientWidth ||
+                element.scrollHeight > element.clientHeight
+            )
+            && fontSize > 6
+        ) {
+            fontSize -= 0.5;
+            element.style.fontSize = fontSize + 'px';
+        }
+
+    }
+
+    function updateBookPreview() {
+
+        previewTitle.textContent =
+            titleInput.value || 'Your Book';
+
+        bookPreview.style.backgroundColor =
+            colorInput.value;
+
+        previewSymbol.textContent =
+            genreSymbols[genreInput.value] || '◈';
+
+        fitSpineTitle(previewTitle);
+
+    }
+
+    titleInput.addEventListener('input', updateBookPreview);
+
+    colorInput.addEventListener('input', updateBookPreview);
+
+    genreInput.addEventListener('change', updateBookPreview);
+
+    window.addEventListener('resize', updateBookPreview);
+
+    updateBookPreview();
+
+</script>
+
+{% endblock %}

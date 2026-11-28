@@ -1,0 +1,780 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="library-container">
+
+    <div class="library-header">
+        <h1>My Library</h1>
+        <p>Your books. Your stories. Your own little world.</p>
+    </div>
+
+    <div class="bookshelf">
+
+        {% for book in books %}
+            <div class="library-book"
+                 style="background-color: {{ book.spine_color }};"
+                 title="{{ book.title }}"
+                 onclick="openBookInfo('{% url 'library_book_info' book.id %}')">
+
+                <span class="spine-title">
+                    {{ book.title }}
+                </span>
+
+                <span class="spine-symbol">
+                    {{ book.genre_symbol }}
+                </span>
+
+            </div>
+        {% endfor %}
+
+        <button class="add-library-book"
+                type="button"
+                onclick="openBookModal()">
+            +
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- Add Book Modal -->
+
+<div class="library-modal" id="bookModal">
+
+    <div class="library-modal-content">
+
+        <div class="library-modal-header">
+            <h2>Add a Book</h2>
+
+            <button type="button"
+                    class="library-modal-close"
+                    onclick="closeBookModal()">
+                &times;
+            </button>
+        </div>
+
+        <form method="POST" class="library-form">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            <div class="library-form-field library-search-field">
+                <label>Book Title</label>
+
+                {{ form.title }}
+                {{ form.title.errors }}
+
+                <input type="hidden"
+                       name="open_library_id"
+                       id="selectedBookId">
+
+                <input type="hidden"
+                       name="cover_url"
+                       id="selectedCoverUrl">
+
+                <div id="librarySearchResults"
+                     class="library-search-results">
+                </div>
+            </div>
+
+            <div class="library-form-field">
+                <label>Author</label>
+                {{ form.author }}
+                {{ form.author.errors }}
+            </div>
+
+            <div class="library-form-field">
+                <label>Description</label>
+                {{ form.description }}
+                {{ form.description.errors }}
+            </div>
+
+            <div class="library-form-grid">
+
+                <div class="library-form-field">
+                    <label>Publication Year</label>
+                    {{ form.publish_year }}
+                    {{ form.publish_year.errors }}
+                </div>
+
+                <div class="library-form-field">
+                    <label>Number of Pages</label>
+                    {{ form.total_pages }}
+                    {{ form.total_pages.errors }}
+                </div>
+
+                <div class="library-form-field">
+                    <label>Genre</label>
+                    {{ form.genre }}
+                    {{ form.genre.errors }}
+                </div>
+
+                <div class="library-form-field">
+                    <label>Reading Status</label>
+                    {{ form.status }}
+                    {{ form.status.errors }}
+                </div>
+
+            </div>
+
+            <div class="library-form-field">
+                <label>My Rating (1–5)</label>
+                {{ form.rating }}
+                {{ form.rating.errors }}
+            </div>
+
+            <div class="library-form-field">
+                <label>My Review</label>
+                {{ form.review }}
+                {{ form.review.errors }}
+            </div>
+
+            <div class="library-customization">
+
+                <h3>Customize Your Book</h3>
+
+                <div class="library-customization-content">
+
+                    <div class="library-book" id="bookPreview">
+
+                        <span class="spine-title" id="previewTitle">
+                            Your Book
+                        </span>
+
+                        <span class="spine-symbol" id="previewSymbol">
+                            ◈
+                        </span>
+
+                    </div>
+
+                    <div class="library-form-field">
+                        <label>Spine Color</label>
+                        {{ form.spine_color }}
+                        {{ form.spine_color.errors }}
+                    </div>
+
+                </div>
+
+            </div>
+
+            <button type="submit" class="library-save-button">
+                Add to My Library
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- Book Information Modal -->
+
+<div class="library-modal" id="bookInfoModal">
+
+    <div class="library-modal-content book-info-content">
+
+        <div class="library-modal-header">
+
+            <h2>Book Information</h2>
+
+            <button type="button"
+                    class="library-modal-close"
+                    onclick="closeBookInfo()">
+                &times;
+            </button>
+
+        </div>
+
+        <div class="book-info-header">
+
+            <img id="infoCover"
+                 class="book-info-cover"
+                 alt="Book cover"
+                 hidden>
+
+            <div class="book-info-main">
+
+                <h2 id="infoTitle"></h2>
+
+                <p id="infoAuthor"></p>
+
+                <p id="infoYear"></p>
+
+                <p id="infoGenre"></p>
+
+                <p id="infoPages"></p>
+
+                <div id="infoRating"
+                     class="book-info-rating">
+                </div>
+
+                <span id="infoStatus"
+                      class="book-info-status">
+                </span>
+
+            </div>
+
+        </div>
+
+        <div class="book-info-section">
+
+            <h3>Reading Progress</h3>
+
+            <div class="book-progress-label">
+
+                <span id="infoCurrentPage"></span>
+
+                <span id="infoProgressPercent"></span>
+
+            </div>
+
+            <div class="book-progress-track">
+
+                <div class="book-progress-fill"
+                     id="infoProgressBar">
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="book-info-section">
+
+            <h3>Description</h3>
+
+            <p id="infoDescription"></p>
+
+        </div>
+
+        <div class="book-info-section">
+
+            <h3>My Review</h3>
+
+            <p id="infoReview"></p>
+
+        </div>
+
+        <div class="book-info-actions">
+
+            <a id="infoEditButton"
+               class="library-edit-button">
+                Edit Book
+            </a>
+        
+            <a id="infoDeleteButton"
+               class="library-delete-button">
+                Delete Book
+            </a>
+        
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    // Elements
+
+    const bookModal = document.getElementById('bookModal');
+
+    const titleInput = document.getElementById('id_title');
+    const colorInput = document.getElementById('id_spine_color');
+    const genreInput = document.getElementById('id_genre');
+
+    const bookPreview = document.getElementById('bookPreview');
+    const previewTitle = document.getElementById('previewTitle');
+    const previewSymbol = document.getElementById('previewSymbol');
+
+    const searchResults = document.getElementById('librarySearchResults');
+    const selectedBookId = document.getElementById('selectedBookId');
+    const selectedCoverUrl = document.getElementById('selectedCoverUrl');
+
+    const descriptionInput = document.getElementById('id_description');
+
+    let searchTimeout;
+    let searchVersion = 0;
+
+
+    // Genre symbols
+
+    const genreSymbols = {
+        fantasy: '✦',
+        science_fiction: '✧',
+        detective: '⌕',
+        romance: '♥',
+        horror: '☾',
+        historical: '♜',
+        adventure: '⚔',
+        thriller: '⚡',
+        drama: '♠',
+        psychology: 'Ψ',
+        non_fiction: '✎',
+        classic: '❦',
+        other: '◈'
+    };
+
+
+    // Automatic font size
+
+    function fitSpineTitle(element) {
+
+        if (!element.clientWidth || !element.clientHeight) {
+            return;
+        }
+
+        let fontSize = 13;
+
+        element.style.fontSize = fontSize + 'px';
+
+        while (
+            (
+                element.scrollWidth > element.clientWidth ||
+                element.scrollHeight > element.clientHeight
+            )
+            && fontSize > 6
+        ) {
+            fontSize -= 0.5;
+            element.style.fontSize = fontSize + 'px';
+        }
+    }
+
+
+    function fitAllSpineTitles() {
+
+        document.querySelectorAll('.spine-title')
+            .forEach(fitSpineTitle);
+
+    }
+
+
+    // Modal
+
+    function openBookModal() {
+
+        bookModal.classList.add('active');
+
+        document.body.style.overflow = 'hidden';
+
+        updateBookPreview();
+
+    }
+
+
+    function closeBookModal() {
+
+        bookModal.classList.remove('active');
+
+        document.body.style.overflow = '';
+
+        clearTimeout(searchTimeout);
+
+        searchVersion++;
+
+        searchResults.classList.remove('active');
+
+    }
+
+
+    bookModal.addEventListener('click', function (event) {
+
+        if (event.target === bookModal) {
+            closeBookModal();
+        }
+
+    });
+
+
+    document.addEventListener('keydown', function (event) {
+
+        if (event.key === 'Escape') {
+            closeBookModal();
+        }
+
+    });
+
+
+    // Book preview
+
+    function updateBookPreview() {
+
+        previewTitle.textContent =
+            titleInput.value || 'Your Book';
+
+        bookPreview.style.backgroundColor =
+            colorInput.value;
+
+        previewSymbol.textContent =
+            genreSymbols[genreInput.value] || '◈';
+
+        fitSpineTitle(previewTitle);
+
+    }
+
+
+    // Open Library search
+
+    titleInput.addEventListener('input', function () {
+
+        updateBookPreview();
+
+        clearTimeout(searchTimeout);
+
+        const version = ++searchVersion;
+
+        selectedBookId.value = '';
+        selectedCoverUrl.value = '';
+
+        const query = titleInput.value.trim();
+
+        searchResults.innerHTML = '';
+        searchResults.classList.remove('active');
+
+        if (query.length < 2) {
+            return;
+        }
+
+        searchTimeout = setTimeout(async function () {
+
+            try {
+
+                const response = await fetch(
+                    "{% url 'library_book_search' %}?q=" +
+                    encodeURIComponent(query)
+                );
+
+                if (!response.ok) {
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (version !== searchVersion) {
+                    return;
+                }
+
+                showLibrarySearchResults(data.books);
+
+            } catch (error) {
+
+                console.error('Book search error:', error);
+
+            }
+
+        }, 400);
+
+    });
+
+
+    // Search results
+
+    function showLibrarySearchResults(books) {
+
+        searchResults.innerHTML = '';
+
+        if (!books || books.length === 0) {
+
+            searchResults.classList.remove('active');
+
+            return;
+
+        }
+
+        books.forEach(function (book) {
+
+            const item = document.createElement('button');
+
+            item.type = 'button';
+            item.className = 'library-search-item';
+
+            if (book.cover_url) {
+
+                const cover = document.createElement('img');
+
+                cover.src = book.cover_url;
+                cover.alt = book.title;
+                cover.loading = 'lazy';
+
+                item.appendChild(cover);
+
+            }
+
+            const info = document.createElement('div');
+
+            const title = document.createElement('strong');
+            title.textContent = book.title;
+
+            const author = document.createElement('span');
+            author.textContent = book.author;
+
+            const year = document.createElement('small');
+            year.textContent = book.year || '';
+
+            info.append(title, author, year);
+
+            item.appendChild(info);
+
+            item.addEventListener('click', function () {
+
+                selectLibraryBook(book);
+
+            });
+
+            searchResults.appendChild(item);
+
+        });
+
+        searchResults.classList.add('active');
+
+    }
+
+
+    // Select book and autofill
+
+    async function selectLibraryBook(book) {
+
+        const version = ++searchVersion;
+
+        clearTimeout(searchTimeout);
+
+        selectedBookId.value = book.open_library_id || '';
+
+        selectedCoverUrl.value = book.cover_url || '';
+
+        titleInput.value = book.title;
+
+        document.getElementById('id_author').value =
+            book.author || '';
+
+        document.getElementById('id_publish_year').value =
+            book.year || '';
+
+        descriptionInput.value = '';
+
+        searchResults.innerHTML = '';
+
+        searchResults.classList.remove('active');
+
+        updateBookPreview();
+
+        if (!book.open_library_id) {
+            return;
+        }
+
+        try {
+
+            const response = await fetch(
+                "{% url 'library_book_details' %}" +
+                "?open_library_id=" +
+                encodeURIComponent(book.open_library_id)
+            );
+
+            if (!response.ok) {
+                return;
+            }
+
+            const details = await response.json();
+
+            if (version !== searchVersion) {
+                return;
+            }
+
+            if (!descriptionInput.value) {
+
+                descriptionInput.value =
+                    details.description || '';
+
+            }
+
+            selectedCoverUrl.value =
+                details.cover_url || book.cover_url || '';
+
+        } catch (error) {
+
+            console.error('Book details error:', error);
+
+        }
+
+    }
+
+
+    // Close search results
+
+    document.addEventListener('click', function (event) {
+
+        if (!event.target.closest('.library-search-field')) {
+
+            searchResults.classList.remove('active');
+
+        }
+
+    });
+
+
+    // Preview events
+
+    colorInput.addEventListener('input', updateBookPreview);
+
+    genreInput.addEventListener('change', updateBookPreview);
+
+    window.addEventListener('load', fitAllSpineTitles);
+
+    window.addEventListener('resize', fitAllSpineTitles);
+
+    const bookInfoModal = document.getElementById(
+    'bookInfoModal'
+);
+
+    let bookInfoVersion = 0;
+
+
+    async function openBookInfo(url) {
+
+        const version = ++bookInfoVersion;
+
+        try {
+
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error('Unable to load book');
+            }
+
+            const book = await response.json();
+
+            if (version !== bookInfoVersion) {
+                return;
+            }
+
+            document.getElementById('infoTitle').textContent =
+                book.title;
+
+            document.getElementById('infoAuthor').textContent =
+                book.author;
+
+            document.getElementById('infoYear').textContent =
+                book.publish_year || 'Unknown year';
+
+            document.getElementById('infoGenre').textContent =
+                book.genre_symbol + ' ' + book.genre;
+
+            document.getElementById('infoPages').textContent =
+                book.total_pages + ' pages';
+
+            document.getElementById('infoStatus').textContent =
+                book.status_display;
+
+            document.getElementById('infoDescription').textContent =
+                book.description || 'No description added.';
+
+            document.getElementById('infoReview').textContent =
+                book.review || 'No review added yet.';
+
+
+            // Rating
+
+            document.getElementById('infoRating').textContent =
+                book.rating
+                    ? '★'.repeat(book.rating) +
+                    '☆'.repeat(5 - book.rating)
+                    : 'Not rated';
+
+
+            // Cover
+
+            const cover = document.getElementById('infoCover');
+
+            if (book.cover_url) {
+
+                cover.src = book.cover_url;
+                cover.hidden = false;
+
+            } else {
+
+                cover.removeAttribute('src');
+                cover.hidden = true;
+
+            }
+
+
+            // Reading progress
+
+            document.getElementById('infoCurrentPage').textContent =
+                book.current_page + ' / ' +
+                book.total_pages + ' pages';
+
+            document.getElementById('infoProgressPercent').textContent =
+                book.reading_progress + '%';
+
+            document.getElementById('infoProgressBar').style.width =
+                book.reading_progress + '%';
+
+            document.getElementById('infoEditButton').href =
+                book.edit_url;
+
+            document.getElementById('infoDeleteButton').href =
+                book.delete_url;
+            // Open modal
+
+            bookInfoModal.classList.add('active');
+
+            document.body.style.overflow = 'hidden';
+
+        } catch (error) {
+
+            console.error('Book information error:', error);
+
+            alert('Unable to load book information.');
+
+        }
+
+    }
+
+
+    function closeBookInfo() {
+
+        bookInfoVersion++;
+
+        bookInfoModal.classList.remove('active');
+
+        document.body.style.overflow = '';
+
+    }
+
+
+    bookInfoModal.addEventListener('click', function (event) {
+
+        if (event.target === bookInfoModal) {
+            closeBookInfo();
+        }
+
+    });
+
+
+    document.addEventListener('keydown', function (event) {
+
+        if (
+            event.key === 'Escape' &&
+            bookInfoModal.classList.contains('active')
+        ) {
+            closeBookInfo();
+        }
+
+    });
+    // Initialization
+
+    updateBookPreview();
+
+    fitAllSpineTitles();
+
+
+    {% if form.errors %}
+        openBookModal();
+    {% endif %}
+
+</script>
+
+{% endblock %}
