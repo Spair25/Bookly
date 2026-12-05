@@ -3186,3 +3186,463 @@ footer {
         padding: 20px;
     }
 }
+
+/* Reading Session */
+
+.book-reading-section {
+    background: #f4eff8;
+    border: 1px solid #e5d9ef;
+    border-radius: 15px;
+    padding: 25px;
+    margin: 20px 0;
+}
+
+.book-reading-section h3 {
+    text-align: center;
+    margin: 0 0 20px;
+    color: #69458b;
+}
+
+.reading-timer {
+    font-size: 46px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 3px;
+    text-align: center;
+    color: #69458b;
+    margin: 15px 0;
+}
+
+.reading-session-status {
+    text-align: center;
+    font-size: 13px;
+    color: #95849f;
+    margin-bottom: 25px;
+}
+
+.book-reading-section .library-form-field {
+    margin-bottom: 15px;
+}
+
+.reading-start-button,
+.reading-finish-button {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.reading-start-button {
+    background: #69458b;
+    color: white;
+}
+
+.reading-start-button:hover {
+    background: #563571;
+}
+
+.reading-finish-button {
+    background: #b93838;
+    color: white;
+}
+
+.reading-finish-button:hover {
+    background: #962b2b;
+}
+
+.reading-start-button:disabled,
+.reading-finish-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.book-reading-section[hidden],
+.reading-start-button[hidden],
+.reading-finish-button[hidden] {
+    display: none;
+}
+
+.reading-error {
+    color: #b93838;
+    font-size: 13px;
+    text-align: center;
+    margin: 10px 0 0;
+}
+
+@media (max-width: 600px) {
+    .reading-timer {
+        font-size: 36px;
+    }
+
+    .book-reading-section {
+        padding: 18px;
+    }
+}
+/* Reading Statistics Button */
+.library-statistics-button {
+    background: #69458b;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.library-statistics-button:hover {
+    background: #54366f;
+    transform: translateY(-2px);
+}
+
+/* Statistics Modal */
+#statisticsModal {
+    z-index: 2100;
+    background: rgba(20, 10, 30, 0.65);
+}
+
+.statistics-modal-content {
+    max-width: 750px;
+}
+
+.statistics-book-title {
+    color: #69458b;
+    text-align: center;
+    font-size: 21px;
+    margin: 10px 0 25px;
+}
+
+#statisticsLoading {
+    text-align: center;
+    color: #806b91;
+    padding: 25px;
+}
+
+#statisticsContent[hidden],
+#statisticsLoading[hidden] {
+    display: none;
+}
+
+/* Statistics Cards */
+.statistics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.statistics-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    background: linear-gradient(145deg, #f8f4fc, #eee5f6);
+    border: 1px solid #e5d9ef;
+    border-radius: 15px;
+    transition: 0.2s;
+}
+
+.statistics-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(105, 69, 139, 0.1);
+}
+
+.statistics-icon {
+    font-size: 24px;
+}
+
+.statistics-label {
+    font-size: 13px;
+    color: #806b91;
+}
+
+.statistics-card strong {
+    font-size: 24px;
+    color: #69458b;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+/* Reading History */
+.statistics-history {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #e5d9ef;
+}
+
+.statistics-history h3 {
+    color: #69458b;
+    font-size: 20px;
+    margin-bottom: 20px;
+}
+
+#readingHistoryList {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 350px;
+    overflow-y: auto;
+}
+
+.reading-history-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: #f8f5fb;
+    border: 1px solid #e9e0f0;
+    border-radius: 12px;
+    padding: 15px;
+}
+
+.reading-history-icon {
+    font-size: 24px;
+}
+
+.reading-history-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+}
+
+.reading-history-info strong {
+    color: #4e3564;
+    font-size: 14px;
+}
+
+.reading-history-info span {
+    color: #887795;
+    font-size: 12px;
+}
+
+.reading-history-duration {
+    color: #69458b;
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+.statistics-empty {
+    text-align: center;
+    color: #9989a5;
+    padding: 25px;
+}
+
+/* Mobile Statistics */
+@media (max-width: 600px) {
+    .statistics-grid {
+        gap: 10px;
+    }
+
+    .statistics-card {
+        padding: 14px;
+    }
+
+    .statistics-card strong {
+        font-size: 19px;
+    }
+
+    .statistics-label {
+        font-size: 11px;
+    }
+
+    .reading-history-item {
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .reading-history-duration {
+        font-size: 12px;
+    }
+
+    .library-statistics-button {
+        width: 100%;
+    }
+}
+/* General Library Statistics */
+.library-header .library-statistics-button {
+    margin-top: 18px;
+}
+
+#libraryStatisticsModal {
+    z-index: 2200;
+}
+
+.library-statistics-subtitle {
+    text-align: center;
+    color: #806b91;
+    font-size: 14px;
+    margin: 5px 0 25px;
+}
+
+#libraryStatisticsLoading {
+    text-align: center;
+    color: #806b91;
+    padding: 25px;
+}
+
+#libraryStatisticsContent[hidden],
+#libraryStatisticsLoading[hidden],
+#readingSection[hidden] {
+    display: none;
+}
+
+/* Library Overview */
+.library-overview,
+.library-genres-section {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #e5d9ef;
+}
+
+.library-overview h3,
+.library-genres-section h3 {
+    color: #69458b;
+    font-size: 20px;
+    margin-bottom: 20px;
+}
+
+.library-status-track {
+    display: flex;
+    height: 16px;
+    background: #f0e9f6;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.library-status-completed,
+.library-status-reading,
+.library-status-want {
+    height: 100%;
+    width: 0;
+    flex-shrink: 0;
+    transition: width 0.4s ease;
+}
+
+.library-status-completed {
+    background: #69458b;
+}
+
+.library-status-reading {
+    background: #b48bd2;
+}
+
+.library-status-want {
+    background: #dfcdeb;
+}
+
+.library-status-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.library-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #806b91;
+}
+
+.library-legend-item strong {
+    margin-left: auto;
+    color: #69458b;
+    font-size: 13px;
+    text-align: right;
+}
+
+.legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.completed-dot {
+    background: #69458b;
+}
+
+.reading-dot {
+    background: #b48bd2;
+}
+
+.want-dot {
+    background: #dfcdeb;
+}
+
+/* Favorite Genres */
+#libraryGenresList {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.library-genre-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.library-genre-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    color: #69458b;
+    font-size: 14px;
+}
+
+.library-genre-header strong {
+    font-size: 12px;
+    color: #806b91;
+    text-align: right;
+}
+
+.library-genre-track {
+    height: 9px;
+    background: #eee5f6;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.library-genre-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #69458b, #b48bd2);
+    border-radius: 20px;
+    transition: width 0.4s ease;
+}
+
+/* Mobile Library Statistics */
+@media (max-width: 600px) {
+    .library-legend-item {
+        font-size: 12px;
+        gap: 8px;
+    }
+
+    .library-legend-item strong {
+        font-size: 11px;
+    }
+
+    .library-genre-header {
+        font-size: 13px;
+    }
+
+    .library-genre-header strong {
+        font-size: 11px;
+    }
+
+    .library-status-track {
+        height: 12px;
+    }
+
+    .library-overview h3,
+    .library-genres-section h3 {
+        font-size: 18px;
+    }
+}
