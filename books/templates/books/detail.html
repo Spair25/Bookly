@@ -3,28 +3,44 @@
 {% block title %}{{ book.title }} — Bookly{% endblock %}
 
 {% block content %}
-
 <section class="book-detail-section">
     <div class="container">
-
         <a href="{% url 'book_search' %}" class="back-to-books">
             ← Back to Books
         </a>
 
         <div class="book-detail-layout">
-
             <div class="book-detail-cover">
                 {% if book.cover_url %}
                     <img src="{{ book.cover_url }}" alt="{{ book.title }}">
                 {% else %}
-                    <div class="no-cover">📖</div>
+                    <div class="no-cover">No Cover</div>
                 {% endif %}
             </div>
 
             <div class="book-detail-info">
                 <span class="eyebrow">DISCOVER THE STORY</span>
-
                 <h1>{{ book.title }}</h1>
+
+                <div class="book-detail-rating">
+                    <a href="#book-reviews">
+                        {% for star in "12345" %}
+                            {% if forloop.counter <= average_rating %}
+                                <span class="star-filled">★</span>
+                            {% else %}
+                                <span class="star-empty">☆</span>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if total_ratings %}
+                            <strong>{{ average_rating|floatformat:1 }}</strong>
+                        {% else %}
+                            <span>Not rated yet</span>
+                        {% endif %}
+
+                        <span>({{ total_ratings }} ratings)</span>
+                    </a>
+                </div>
 
                 {% if book.first_publish_date %}
                     <p class="book-detail-year">
@@ -45,87 +61,335 @@
                 {% endif %}
 
                 <div class="available-editions">
-
                     <h2>Available Editions</h2>
-                
+
                     <div class="edition-language-tabs">
-                
                         {% if available_languages.en %}
-                            <a href="?language=en"
+                            <a href="?language=en&sort={{ sort }}"
                                class="edition-tab {% if selected_language == 'en' %}active{% endif %}">
-                                🇬🇧 English
+                                English
                             </a>
                         {% endif %}
-                
+
                         {% if available_languages.uk %}
-                            <a href="?language=uk"
+                            <a href="?language=uk&sort={{ sort }}"
                                class="edition-tab {% if selected_language == 'uk' %}active{% endif %}">
-                                🇺🇦 Ukrainian
+                                Ukrainian
                             </a>
                         {% endif %}
-                
+
                         {% if available_languages.ru %}
-                            <a href="?language=ru"
+                            <a href="?language=ru&sort={{ sort }}"
                                class="edition-tab {% if selected_language == 'ru' %}active{% endif %}">
-                                🇷🇺 Russian
+                                Russian
                             </a>
                         {% endif %}
-                
                     </div>
-                
+
                     {% if editions %}
                         <div class="edition-grid">
-                
                             {% for edition in editions %}
                                 <div class="edition-card">
-                
                                     <div class="edition-cover">
                                         {% if edition.cover_url %}
-                                            <img
-                                                src="{{ edition.cover_url }}"
-                                                alt="{{ edition.title }}"
-                                                loading="lazy"
-                                            >
+                                            <img src="{{ edition.cover_url }}"
+                                                 alt="{{ edition.title }}"
+                                                 loading="lazy">
                                         {% else %}
-                                            <div class="no-cover">📖</div>
+                                            <div class="no-cover">No Cover</div>
                                         {% endif %}
                                     </div>
-                
+
                                     <div class="edition-info">
                                         <h3>{{ edition.title }}</h3>
-                
+
                                         {% if edition.publish_date %}
                                             <p>{{ edition.publish_date }}</p>
                                         {% endif %}
-                
+
                                         {% if edition.isbn %}
                                             <span>ISBN: {{ edition.isbn }}</span>
                                         {% endif %}
                                     </div>
-                
                                 </div>
                             {% endfor %}
-                
                         </div>
                     {% else %}
                         <p class="no-editions">
                             No editions available in this language.
                         </p>
                     {% endif %}
-                
                 </div>
-                    <button type="button" disabled>
-                        + Add to My Library
-                    </button>
-                </div>
+
+                <button type="button" disabled>
+                    + Add to My Library
+                </button>
 
                 <p class="book-feature-note">
                     Personal library support is coming soon.
                 </p>
             </div>
-
         </div>
+
+        <section class="reviews-container book-page-reviews" id="book-reviews">
+            <div class="reviews-header">
+                <span class="eyebrow">BOOKLY COMMUNITY</span>
+                <h2>Reviews & Ratings</h2>
+            </div>
+
+            <div class="rating-overview">
+                <div class="rating-summary">
+                    <div class="rating-average">
+                        {% if total_ratings %}
+                            {{ average_rating|floatformat:1 }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </div>
+
+                    <div class="rating-stars">
+                        {% for star in "12345" %}
+                            {% if forloop.counter <= average_rating %}
+                                <span class="star-filled">★</span>
+                            {% else %}
+                                <span class="star-empty">☆</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <p>{{ total_ratings }} ratings</p>
+                    <p>{{ total_reviews }} reviews</p>
+                </div>
+
+                <div class="rating-distribution">
+                    {% for item in rating_distribution %}
+                        <div class="rating-distribution-row">
+                            <span>{{ item.rating }}</span>
+
+                            <div class="rating-distribution-track">
+                                <div class="rating-distribution-fill"
+                                     style="width: {{ item.percentage|stringformat:'f' }}%;">
+                                </div>
+                            </div>
+
+                            <span>{{ item.percentage|floatformat:0 }}%</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="your-review-section">
+                {% if user.is_authenticated %}
+                    {% if user_review %}
+                        <h3>Your Review</h3>
+
+                        <div class="rating-stars">
+                            {% for star in "12345" %}
+                                {% if forloop.counter <= user_review.rating %}
+                                    <span class="star-filled">★</span>
+                                {% else %}
+                                    <span class="star-empty">☆</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        {% if user_review.content %}
+                            <p>{{ user_review.content|linebreaksbr }}</p>
+                        {% endif %}
+
+                        <div class="your-review-actions">
+                            <a href="{% url 'review_create' database_book.id %}"
+                               class="review-primary-button">
+                                Edit Review
+                            </a>
+
+                            <form method="post"
+                                  action="{% url 'review_delete' user_review.id %}"
+                                  onsubmit="return confirm('Delete your review?');">
+                                {% csrf_token %}
+                                <button type="submit" class="review-delete-button">
+                                    Delete Review
+                                </button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <h3>Share your opinion</h3>
+                        <p>What did you think of this book?</p>
+
+                        <a href="{% url 'review_create' database_book.id %}"
+                           class="review-primary-button">
+                            Write a Review
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <h3>Join the conversation</h3>
+                    <p>Sign in to rate this book and share your thoughts.</p>
+
+                    <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}"
+                       class="review-primary-button">
+                        Sign In
+                    </a>
+                {% endif %}
+            </div>
+
+            <div class="community-reviews-section">
+                <div class="community-reviews-header">
+                    <h3>Community Reviews</h3>
+
+                    <form method="get"
+                          action="#book-reviews"
+                          class="review-sort-form">
+                        <input type="hidden"
+                               name="language"
+                               value="{{ selected_language }}">
+
+                        <select name="sort" onchange="this.form.submit()">
+                            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>
+                                Newest
+                            </option>
+                            <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>
+                                Oldest
+                            </option>
+                            <option value="popular" {% if sort == 'popular' %}selected{% endif %}>
+                                Most Popular
+                            </option>
+                            <option value="highest" {% if sort == 'highest' %}selected{% endif %}>
+                                Highest Rated
+                            </option>
+                            <option value="lowest" {% if sort == 'lowest' %}selected{% endif %}>
+                                Lowest Rated
+                            </option>
+                        </select>
+                    </form>
+                </div>
+
+                <div class="reviews-list" id="reviewsList">
+                    {% if reviews %}
+                        {% include 'reviews/partials/review_cards.html' %}
+                    {% else %}
+                        <div class="reviews-empty-state">
+                            <h3>No reviews yet</h3>
+                            <p>Be the first to share your thoughts about this book.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if has_more_reviews %}
+                    <div class="load-more-reviews-wrapper">
+                        <button type="button"
+                                id="loadMoreReviews"
+                                class="load-more-reviews-button"
+                                data-url="{% url 'load_more_reviews' database_book.id %}"
+                                data-offset="3"
+                                data-sort="{{ sort }}"
+                                onclick="loadMoreReviews(this)">
+                            Load More Reviews
+                        </button>
+                    </div>
+                {% endif %}
+
+                <p id="reviewsLoadError" hidden>
+                    Unable to load reviews. Please try again.
+                </p>
+            </div>
+        </section>
     </div>
 </section>
 
+<form id="reviewCsrfForm" hidden>
+    {% csrf_token %}
+</form>
+
+<script>
+    function showSpoiler(reviewId) {
+        const warning = document.getElementById(
+            `spoiler-warning-${reviewId}`
+        );
+        const content = document.getElementById(
+            `spoiler-content-${reviewId}`
+        );
+        warning.hidden = true;
+        content.hidden = false;
+    }
+
+    function toggleReplies(reviewId, button) {
+        const replies = document.getElementById(
+            `review-replies-${reviewId}`
+        );
+        replies.hidden = !replies.hidden;
+        button.setAttribute('aria-expanded', String(!replies.hidden));
+    }
+
+    async function toggleReviewLike(button) {
+        const csrfToken = document.querySelector(
+            '#reviewCsrfForm input[name="csrfmiddlewaretoken"]'
+        ).value;
+
+        button.disabled = true;
+
+        try {
+            const response = await fetch(button.dataset.url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            if (!response.ok || response.redirected) {
+                throw new Error('Unable to update like.');
+            }
+
+            const data = await response.json();
+
+            button.textContent =
+                `${data.liked ? 'Liked' : 'Like'} · ${data.likes_count}`;
+
+            button.classList.toggle('liked', data.liked);
+        } catch (error) {
+            alert('Unable to update like. Please try again.');
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function loadMoreReviews(button) {
+        const reviewsList = document.getElementById('reviewsList');
+        const errorMessage = document.getElementById('reviewsLoadError');
+        const url = new URL(button.dataset.url, window.location.origin);
+
+        url.searchParams.set('offset', button.dataset.offset);
+        url.searchParams.set('sort', button.dataset.sort);
+
+        button.disabled = true;
+        button.textContent = 'Loading...';
+        errorMessage.hidden = true;
+
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            if (!response.ok || response.redirected) {
+                throw new Error('Unable to load reviews.');
+            }
+
+            const data = await response.json();
+
+            reviewsList.insertAdjacentHTML('beforeend', data.html);
+            button.dataset.offset = data.next_offset;
+
+            if (!data.has_more) {
+                button.closest('.load-more-reviews-wrapper').remove();
+            }
+        } catch (error) {
+            errorMessage.hidden = false;
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Load More Reviews';
+        }
+    }
+</script>
 {% endblock %}

@@ -1,0 +1,254 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="reviews-container">
+    <header class="reviews-header">
+        <span class="reviews-eyebrow">Bookly Community</span>
+        <h1>Reviews & Ratings</h1>
+        <h2>{{ book.title }}</h2>
+        <p>{{ book.author }}</p>
+    </header>
+    <section class="rating-overview">
+        <div class="rating-summary">
+            <span class="rating-average">
+                {% if total_ratings %}
+                    {{ average_rating|floatformat:1 }}
+                {% else %}
+                    —
+                {% endif %}
+            </span>
+            <div class="rating-stars">
+                {% for item in "12345" %}
+                    {% if forloop.counter <= average_rating %}
+                        <span class="star-filled">★</span>
+                    {% else %}
+                        <span class="star-empty">☆</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <p>{{ total_ratings }} rating{{ total_ratings|pluralize }}</p>
+            <p>{{ total_reviews }} review{{ total_reviews|pluralize }}</p>
+        </div>
+        <div class="rating-distribution">
+            {% for item in rating_distribution %}
+                <div class="rating-distribution-row">
+                    <span class="rating-number">{{ item.rating }}</span>
+                    <div class="rating-bar-track">
+                        <div class="rating-bar-fill" style="width: {{ item.percentage|stringformat:'f' }}%;"></div>
+                    </div>
+                    <span class="rating-percentage">{{ item.percentage|floatformat:0 }}%</span>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+    <section class="your-review-section">
+        {% if user.is_authenticated %}
+            {% if user_review %}
+                <div class="your-review-summary">
+                    <h3>Your Rating</h3>
+                    <div class="rating-stars">
+                        {% for item in "12345" %}
+                            {% if forloop.counter <= user_review.rating %}
+                                <span class="star-filled">★</span>
+                            {% else %}
+                                <span class="star-empty">☆</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <p>You rated this book {{ user_review.rating }} out of 5.</p>
+                    {% if user_review.content %}
+                        <p class="your-review-text">{{ user_review.content|linebreaksbr }}</p>
+                    {% endif %}
+                    <div class="your-review-actions">
+                        <a href="{% url 'review_create' book.id %}" class="review-primary-button">Edit Review</a>
+                        <form method="post" action="{% url 'review_delete' user_review.id %}" onsubmit="return confirm('Delete your rating and review? All replies will also be deleted.');">
+                            {% csrf_token %}
+                            <button type="submit" class="review-delete-button">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <h3>Share your reading experience</h3>
+                <p>What did you think of this book?</p>
+                <a href="{% url 'review_create' book.id %}" class="review-primary-button">Write a Review</a>
+            {% endif %}
+        {% else %}
+            <h3>Join the conversation</h3>
+            <p>Sign in to rate this book and share your thoughts.</p>
+            <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="review-primary-button">Sign In</a>
+        {% endif %}
+    </section>
+    <section class="community-reviews-section">
+        <div class="community-reviews-header">
+            <h2>Community Reviews</h2>
+            <form method="get" class="review-sort-form">
+                <label for="reviewSort">Sort by</label>
+                <select name="sort" id="reviewSort" onchange="this.form.submit()">
+                    <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+                    <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest</option>
+                    <option value="popular" {% if sort == 'popular' %}selected{% endif %}>Most Popular</option>
+                    <option value="highest" {% if sort == 'highest' %}selected{% endif %}>Highest Rating</option>
+                    <option value="lowest" {% if sort == 'lowest' %}selected{% endif %}>Lowest Rating</option>
+                </select>
+            </form>
+        </div>
+        <div class="reviews-list">
+            {% for review in reviews %}
+                <article class="review-card" id="review-{{ review.id }}">
+                    <div class="review-card-header">
+                        <div class="review-author">
+                            {% if review.user.profile.avatar %}
+                                <img src="{{ review.user.profile.avatar.url }}" alt="{{ review.user.username }}" class="review-avatar">
+                            {% else %}
+                                <div class="review-avatar-placeholder">
+                                    {{ review.user.username|first|upper }}
+                                </div>
+                            {% endif %}
+                            <div class="review-author-info">
+                                <strong>{{ review.user.username }}</strong>
+                                <span>{{ review.created_at|date:"F j, Y" }}</span>
+                                {% if review.updated_at != review.created_at %}
+                                    <span class="review-edited-label">Edited</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="rating-stars review-card-stars">
+                            {% for item in "12345" %}
+                                {% if forloop.counter <= review.rating %}
+                                    <span class="star-filled">★</span>
+                                {% else %}
+                                    <span class="star-empty">☆</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% if review.is_spoiler %}
+                        <div class="review-spoiler" id="spoiler-{{ review.id }}">
+                            <p>This review contains spoilers.</p>
+                            <button type="button" class="review-text-button" onclick="showSpoiler({{ review.id }})">Show Review</button>
+                        </div>
+                        <div class="review-content" id="review-content-{{ review.id }}" hidden>
+                            {{ review.content|linebreaksbr }}
+                        </div>
+                    {% else %}
+                        <div class="review-content">
+                            {{ review.content|linebreaksbr }}
+                        </div>
+                    {% endif %}
+                    <div class="review-card-actions">
+                        {% if user.is_authenticated %}
+                            <button type="button" class="review-like-button {% if review.id in liked_review_ids %}liked{% endif %}" data-url="{% url 'review_like' review.id %}" onclick="toggleReviewLike(this)">
+                                <span class="like-label">{% if review.id in liked_review_ids %}Liked{% else %}Like{% endif %}</span>
+                                <span class="review-action-separator">·</span>
+                                <span class="like-count">{{ review.total_likes }}</span>
+                            </button>
+                        {% else %}
+                            <span class="review-like-count">Likes · {{ review.total_likes }}</span>
+                        {% endif %}
+                        <button type="button" class="review-text-button" onclick="toggleReplies({{ review.id }}, this)" aria-expanded="false">
+                            Replies · {{ review.total_replies }}
+                        </button>
+                        {% if user == review.user %}
+                            <a href="{% url 'review_create' book.id %}" class="review-text-button">Edit</a>
+                        {% endif %}
+                        {% if user == review.user or user.is_staff %}
+                            <form method="post" action="{% url 'review_delete' review.id %}" onsubmit="return confirm('Delete this review?');">
+                                {% csrf_token %}
+                                <button type="submit" class="review-delete-button">Delete</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                    <div class="review-replies" id="replies-{{ review.id }}" hidden>
+                        {% for reply in review.replies.all %}
+                            <div class="review-reply">
+                                {% if reply.user.profile.avatar %}
+                                    <img src="{{ reply.user.profile.avatar.url }}" alt="{{ reply.user.username }}" class="reply-avatar">
+                                {% else %}
+                                    <div class="reply-avatar-placeholder">
+                                        {{ reply.user.username|first|upper }}
+                                    </div>
+                                {% endif %}
+                                <div class="reply-body">
+                                    <div class="reply-header">
+                                        <strong>{{ reply.user.username }}</strong>
+                                        <span>{{ reply.created_at|date:"F j, Y" }}</span>
+                                    </div>
+                                    <p>{{ reply.content|linebreaksbr }}</p>
+                                    {% if user == reply.user or user.is_staff %}
+                                        <form method="post" action="{% url 'review_reply_delete' reply.id %}" onsubmit="return confirm('Delete this reply?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="review-delete-button">Delete</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p class="review-empty-replies">No replies yet.</p>
+                        {% endfor %}
+                        {% if user.is_authenticated %}
+                            <form method="post" action="{% url 'review_reply' review.id %}" class="review-reply-form">
+                                {% csrf_token %}
+                                <textarea name="content" rows="3" maxlength="2000" placeholder="Write a reply..." required></textarea>
+                                <button type="submit" class="review-primary-button">Post Reply</button>
+                            </form>
+                        {% else %}
+                            <p class="review-login-message">Sign in to join the discussion.</p>
+                        {% endif %}
+                    </div>
+                </article>
+            {% empty %}
+                <div class="reviews-empty-state">
+                    <h3>No reviews yet</h3>
+                    <p>Be the first to share your thoughts about this book.</p>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'review_create' book.id %}" class="review-primary-button">Write a Review</a>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+<form id="reviewCsrfForm" hidden>
+    {% csrf_token %}
+</form>
+<script>
+    function showSpoiler(reviewId) {
+        const spoiler = document.getElementById('spoiler-' + reviewId);
+        const content = document.getElementById('review-content-' + reviewId);
+        spoiler.hidden = true;
+        content.hidden = false;
+    }
+
+    function toggleReplies(reviewId, button) {
+        const replies = document.getElementById('replies-' + reviewId);
+        replies.hidden = !replies.hidden;
+        button.setAttribute('aria-expanded', String(!replies.hidden));
+    }
+
+    async function toggleReviewLike(button) {
+        if (button.disabled) return;
+        button.disabled = true;
+        const csrfToken = document.querySelector('#reviewCsrfForm input[name="csrfmiddlewaretoken"]').value;
+        try {
+            const response = await fetch(button.dataset.url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            if (!response.ok || response.redirected) {
+                throw new Error('Unable to update like.');
+            }
+            const data = await response.json();
+            button.classList.toggle('liked', data.liked);
+            button.querySelector('.like-label').textContent = data.liked ? 'Liked' : 'Like';
+            button.querySelector('.like-count').textContent = data.likes_count;
+        } catch (error) {
+            console.error(error);
+            alert('Unable to update like. Please try again.');
+        } finally {
+            button.disabled = false;
+        }
+    }
+</script>
+{% endblock %}

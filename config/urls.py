@@ -9,6 +9,7 @@ urlpatterns = [
     path('', include('books.urls')),
     path('community/', include('community.urls')),
     path('library/', include('book_library.urls')),
+    path('reviews/', include('reviews.urls')),
 ]
 
 if settings.DEBUG:

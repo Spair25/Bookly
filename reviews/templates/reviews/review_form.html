@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="review-form-container">
+    <a href="{{ back_url }}" class="review-back-link">Back to Reviews</a>
+    <header class="review-form-header">
+        <h1>{% if review %}Edit Review{% else %}Write a Review{% endif %}</h1>
+        <h2>{{ book.title }}</h2>
+        <p>{{ book.author }}</p>
+    </header>
+    <form method="post" class="review-form" id="reviewForm">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="review-form-field">
+            <label>Your Rating</label>
+            <div class="rating-selector" id="ratingSelector">
+                {% for value, label in form.fields.rating.widget.choices %}
+                    <input type="radio" name="rating" value="{{ value }}" id="rating-{{ value }}" class="rating-input" {% if form.rating.value|stringformat:"s" == value|stringformat:"s" %}checked{% endif %} required>
+                    <label for="rating-{{ value }}" class="rating-star" data-value="{{ value }}" title="{{ value }} out of 5">☆</label>
+                {% endfor %}
+                <span class="selected-rating" id="selectedRating"></span>
+            </div>
+            <p class="rating-description" id="ratingDescription">Select your rating</p>
+            {{ form.rating.errors }}
+        </div>
+        <div class="review-form-field">
+            <div class="review-field-header">
+                <label for="{{ form.content.id_for_label }}">Your Review</label>
+                <span class="review-optional-label">Optional</span>
+            </div>
+            {{ form.content }}
+            {{ form.content.errors }}
+            <span class="review-character-counter" id="reviewCharacterCounter">0 / 5000</span>
+        </div>
+        <div class="review-spoiler-field">
+            <label for="{{ form.is_spoiler.id_for_label }}">
+                {{ form.is_spoiler }}
+                <span>This review contains spoilers</span>
+            </label>
+            <p>Readers will need to reveal your review before reading it.</p>
+            {{ form.is_spoiler.errors }}
+        </div>
+        <div class="review-public-notice">
+            <p>Your review will be visible to the Bookly community.</p>
+        </div>
+        <div class="review-form-actions">
+            <a href="{{ back_url }}" class="review-cancel-button">Cancel</a>
+            <button type="submit" class="review-primary-button">
+                {% if review %}Save Changes{% else %}Publish Review{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+<script>
+    const ratingSelector = document.getElementById('ratingSelector');
+    const ratingInputs = ratingSelector.querySelectorAll('.rating-input');
+    const ratingStars = ratingSelector.querySelectorAll('.rating-star');
+    const selectedRating = document.getElementById('selectedRating');
+    const ratingDescription = document.getElementById('ratingDescription');
+    const reviewContent = document.getElementById('{{ form.content.id_for_label }}');
+    const characterCounter = document.getElementById('reviewCharacterCounter');
+    const ratingDescriptions = {
+        1: 'Poor',
+        2: 'Fair',
+        3: 'Good',
+        4: 'Very Good',
+        5: 'Excellent'
+    };
+
+    function getSelectedRating() {
+        const checkedInput = ratingSelector.querySelector('.rating-input:checked');
+        return checkedInput ? Number(checkedInput.value) : 0;
+    }
+
+    function updateRatingDisplay(rating) {
+        ratingStars.forEach(star => {
+            const value = Number(star.dataset.value);
+            star.classList.toggle('active', value <= rating);
+            star.textContent = value <= rating ? '★' : '☆';
+        });
+        selectedRating.textContent = rating ? rating + ' / 5' : '';
+        ratingDescription.textContent = ratingDescriptions[rating] || 'Select your rating';
+    }
+
+    ratingInputs.forEach(input => {
+        input.addEventListener('change', () => {
+            updateRatingDisplay(getSelectedRating());
+        });
+    });
+
+    ratingStars.forEach(star => {
+        star.addEventListener('mouseenter', () => {
+            updateRatingDisplay(Number(star.dataset.value));
+        });
+    });
+
+    ratingSelector.addEventListener('mouseleave', () => {
+        updateRatingDisplay(getSelectedRating());
+    });
+
+    function updateCharacterCounter() {
+        characterCounter.textContent = reviewContent.value.length + ' / 5000';
+    }
+
+    reviewContent.addEventListener('input', updateCharacterCounter);
+    updateRatingDisplay(getSelectedRating());
+    updateCharacterCounter();
+</script>
+{% endblock %}

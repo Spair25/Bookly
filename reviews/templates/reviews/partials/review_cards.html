@@ -1,0 +1,164 @@
+{% for review in reviews %}
+    <article class="review-card" id="review-{{ review.id }}">
+        <div class="review-card-header">
+            <div class="review-author">
+                {% if review.user.profile.avatar %}
+                    <img src="{{ review.user.profile.avatar.url }}"
+                         alt="{{ review.user.username }}"
+                         class="review-avatar">
+                {% else %}
+                    <div class="review-avatar-placeholder">
+                        {{ review.user.username|first|upper }}
+                    </div>
+                {% endif %}
+                <div class="review-author-info">
+                    <strong>{{ review.user.username }}</strong>
+                    <span>{{ review.created_at|date:"F j, Y" }}</span>
+                </div>
+            </div>
+            <div class="review-card-rating">
+                {% for star in "12345" %}
+                    {% if forloop.counter <= review.rating %}
+                        <span class="star-filled">★</span>
+                    {% else %}
+                        <span class="star-empty">☆</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if review.is_spoiler %}
+            <div class="review-spoiler-warning"
+                 id="spoiler-warning-{{ review.id }}">
+                <p>This review contains spoilers.</p>
+                <button type="button"
+                        class="review-text-button"
+                        onclick="showSpoiler({{ review.id }})">
+                    Show Review
+                </button>
+            </div>
+            <div class="review-content"
+                 id="spoiler-content-{{ review.id }}" hidden>
+                {{ review.content|linebreaksbr }}
+            </div>
+        {% else %}
+            <div class="review-content">
+                {{ review.content|linebreaksbr }}
+            </div>
+        {% endif %}
+
+        <div class="review-actions">
+            {% if user.is_authenticated %}
+                <button type="button"
+                        class="review-like-button {% if review.id in liked_review_ids %}liked{% endif %}"
+                        data-url="{% url 'review_like' review.id %}"
+                        onclick="toggleReviewLike(this)">
+                    {% if review.id in liked_review_ids %}
+                        Liked
+                    {% else %}
+                        Like
+                    {% endif %}
+                    · {{ review.total_likes }}
+                </button>
+            {% else %}
+                <span class="review-text-button">
+                    Likes · {{ review.total_likes }}
+                </span>
+            {% endif %}
+
+            <button type="button"
+                    class="review-text-button"
+                    aria-expanded="false"
+                    onclick="toggleReplies({{ review.id }}, this)">
+                Replies · {{ review.total_replies }}
+            </button>
+
+            {% if review.user == user %}
+                <a href="{% url 'review_create' review.book_id %}"
+                   class="review-text-button">
+                    Edit
+                </a>
+            {% endif %}
+
+            {% if review.user == user or user.is_staff %}
+                <form method="post"
+                      action="{% url 'review_delete' review.id %}"
+                      onsubmit="return confirm('Delete this review?');">
+                    {% csrf_token %}
+                    <button type="submit" class="review-delete-button">
+                        Delete
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="review-replies"
+             id="review-replies-{{ review.id }}" hidden>
+
+            {% for reply in review.replies.all %}
+                <div class="review-reply">
+                    <div class="review-reply-header">
+                        {% if reply.user.profile.avatar %}
+                            <img src="{{ reply.user.profile.avatar.url }}"
+                                 alt="{{ reply.user.username }}"
+                                 class="review-reply-avatar">
+                        {% else %}
+                            <div class="review-reply-avatar-placeholder">
+                                {{ reply.user.username|first|upper }}
+                            </div>
+                        {% endif %}
+
+                        <div class="review-author-info">
+                            <strong>{{ reply.user.username }}</strong>
+                            <span>{{ reply.created_at|date:"F j, Y" }}</span>
+                        </div>
+                    </div>
+
+                    <div class="review-reply-content">
+                        {{ reply.content|linebreaksbr }}
+                    </div>
+
+                    {% if reply.user == user or user.is_staff %}
+                        <form method="post"
+                              action="{% url 'review_reply_delete' reply.id %}"
+                              onsubmit="return confirm('Delete this reply?');">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="review-delete-button">
+                                Delete
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <p class="review-empty-replies">
+                    No replies yet.
+                </p>
+            {% endfor %}
+
+            {% if user.is_authenticated %}
+                <form method="post"
+                      action="{% url 'review_reply' review.id %}"
+                      class="review-reply-form">
+                    {% csrf_token %}
+                    <textarea name="content"
+                              class="review-reply-textarea"
+                              placeholder="Write a reply..."
+                              maxlength="2000"
+                              rows="3"
+                              required></textarea>
+                    <button type="submit" class="review-primary-button">
+                        Post Reply
+                    </button>
+                </form>
+            {% else %}
+                <p>
+                    <a href="{% url 'login' %}?next={{ request.path|urlencode }}">
+                        Sign in
+                    </a>
+                    to join the discussion.
+                </p>
+            {% endif %}
+        </div>
+    </article>
+{% endfor %}
